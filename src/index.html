@@ -3,271 +3,1178 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Konfigurator Garaży | Solidne Garaże Blaszane</title>
+    <title>Konfigurator Garaży Blaszanych | Solidne Garaże Blaszane</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 </head>
 <body>
 
-<div class="sgb-configurator">
-    <!-- Header -->
-    <header class="sgb-header">
-        <div class="container">
-            <div class="sgb-brand">
-                <h1>Konfigurator Garaży</h1>
-                <p>Wyceń swój garaż w 5 prostych krokach</p>
+<!-- KALKULATOR — v2 (pełny kod)
+Zmiany: profesjonalny pasek postępu (wizard + fill + check), walidacja tel/email, CTA "Sprawdź cenę", brak ceny na stronie, brak przycisku "Wyczyść", brak tekstu autosave, nowe zdjęcie "bez bramy", w ostatnim kroku brak przycisku submit (wysyłka tylko przez "Sprawdź cenę"). -->
+<div class="garage-calc" id="garageCalc" data-theme="light">
+  <style>
+    /* ====== SCOPED STYLES (tylko wewnątrz .garage-calc) ====== */
+    .garage-calc{
+      --bg:#f7f8fb;--surface:#fff;--surface-2:#f1f2f6;--muted:#52606e;--text:#0f1720;
+      --brand:#e6b10b;--brand-2:#ffe066;--danger:#ff3257;--border:#e5e7eb;--ring:#f1c64b;
+      --radius:16px;--shadow:0 8px 30px rgba(0,0,0,.08);
+      --sticky-h:72px;
+      background:var(--bg);color:var(--text);
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+      text-rendering:optimizeLegibility;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      accent-color:var(--brand);
+    }
+    .garage-calc,.garage-calc *,.garage-calc *::before,.garage-calc *::after{box-sizing:border-box}
+    .garage-calc .container{max-width:980px;margin-inline:auto;padding:16px 16px calc(18px + var(--sticky-h) + env(safe-area-inset-bottom))}
+    @media (prefers-reduced-motion:no-preference){
+      .garage-calc .fade-in{animation:gc-fade .26s ease-out both}
+      @keyframes gc-fade{from{opacity:.01;transform:translateY(6px)}to{opacity:1;transform:none}}
+      .garage-calc .choice{transition:transform .12s,border .12s,box-shadow .12s, background .12s}
+      .garage-calc button{transition:transform .08s, filter .12s}
+      .garage-calc button:active{transform:translateY(1px)}
+    }
+
+    /* Header */
+    .garage-calc .topbar{
+      display:flex;align-items:center;gap:12px;justify-content:space-between;
+      margin:8px 0 12px;
+    }
+    .garage-calc .topbar h1{margin:0;font-size:16px;letter-spacing:.2px}
+
+    /* ====== PROFESJONALNY STEPPER ====== */
+    .garage-calc .gc-stepper{
+      position:sticky;
+      top:0;
+      z-index:40;
+      background:color-mix(in oklab, var(--bg) 70%, transparent);
+      backdrop-filter:saturate(120%) blur(8px);
+      -webkit-backdrop-filter:saturate(120%) blur(8px);
+      border-bottom:1px solid color-mix(in oklab, var(--border) 70%, transparent);
+      padding:10px 0 12px;
+      margin:0 0 14px;
+    }
+    .garage-calc .gc-stepper-track{
+      height:6px;
+      background:color-mix(in oklab, var(--border) 80%, transparent);
+      border-radius:999px;
+      overflow:hidden;
+      margin:6px 2px 12px;
+    }
+    .garage-calc .gc-stepper-fill{
+      height:100%;
+      width:0%;
+      background:linear-gradient(90deg,var(--brand),var(--brand-2));
+      border-radius:999px;
+      transition:width .25s ease;
+    }
+    .garage-calc .gc-steps{
+      display:grid;
+      grid-template-columns:repeat(7, minmax(0,1fr));
+      gap:10px;
+    }
+    @media(max-width:900px){
+      .garage-calc .gc-steps{grid-template-columns:repeat(4, minmax(0,1fr))}
+    }
+    @media(max-width:560px){
+      .garage-calc .gc-steps{grid-template-columns:repeat(3, minmax(0,1fr))}
+    }
+    .garage-calc .gc-step{
+      all:unset;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:10px 10px;
+      border-radius:14px;
+      background:var(--surface);
+      border:1px solid var(--border);
+      box-shadow:0 6px 18px rgba(0,0,0,.05);
+      transition:transform .12s ease, border .12s ease, box-shadow .12s ease, filter .12s ease;
+      min-height:52px;
+    }
+    .garage-calc .gc-step:hover{filter:brightness(.99)}
+    .garage-calc .gc-step:active{transform:translateY(1px)}
+    .garage-calc .gc-step:focus-visible{
+      outline:2px solid var(--ring);
+      box-shadow:0 0 0 4px color-mix(in oklab, var(--ring) 15%, transparent);
+    }
+    .garage-calc .gc-step[disabled]{
+      opacity:.55;
+      cursor:not-allowed;
+      box-shadow:none;
+    }
+    .garage-calc .gc-badge{
+      width:28px;height:28px;border-radius:999px;
+      display:grid;place-items:center;
+      font-weight:900;
+      border:1.5px solid var(--border);
+      background:var(--surface-2);
+      color:color-mix(in oklab, var(--text) 75%, #666);
+      flex:0 0 auto;
+    }
+    .garage-calc .gc-step.is-current{
+      border-color:var(--brand);
+      box-shadow:0 10px 24px rgba(230,177,11,.14);
+    }
+    .garage-calc .gc-step.is-current .gc-badge{
+      background:linear-gradient(180deg,var(--brand),var(--brand-2));
+      border-color:transparent;
+      color:#111;
+    }
+    .garage-calc .gc-step.is-done{
+      border-color:color-mix(in oklab, var(--brand) 35%, var(--border));
+    }
+    .garage-calc .gc-step.is-done .gc-badge{
+      background:color-mix(in oklab, var(--brand) 18%, var(--surface-2));
+      border-color:var(--brand);
+      color:var(--brand);
+    }
+    .garage-calc .gc-label{
+      display:flex;
+      flex-direction:column;
+      min-width:0;
+      line-height:1.05;
+    }
+    .garage-calc .gc-label strong{
+      font-size:13px;
+      color:var(--text);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .garage-calc .gc-label span{
+      margin-top:4px;
+      font-size:12px;
+      color:var(--muted);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .garage-calc .gc-check{
+      width:16px;height:16px;
+      display:inline-block;
+    }
+
+    /* Card */
+    .garage-calc .card{
+      background:var(--surface);border:1px solid var(--border);
+      border-radius:var(--radius);box-shadow:var(--shadow);padding:22px
+    }
+    .garage-calc .card h2{margin:0 0 14px;font-size:18px}
+    .garage-calc .card h3{margin:10px 0 6px;font-size:14px;color:var(--muted);font-weight:800}
+
+    /* Form controls */
+    .garage-calc label{display:block;font-weight:700;margin:12px 0 6px}
+    .garage-calc select,
+    .garage-calc input[type="number"],
+    .garage-calc input[type="text"],
+    .garage-calc input[type="email"],
+    .garage-calc input[type="tel"]{
+      width:100%;padding:12px 12px;border-radius:12px;border:1px solid var(--border);
+      background:var(--surface-2);color:var(--text);font-size:16px;outline:none;
+      transition:border .2s, box-shadow .2s, background .2s;
+    }
+    .garage-calc select:focus,
+    .garage-calc input:focus{
+      border-color:var(--ring);
+      box-shadow:0 0 0 4px color-mix(in oklab, var(--ring) 15%, transparent);
+      background:color-mix(in oklab, var(--surface-2) 70%, #fff);
+    }
+    .garage-calc input:invalid{border-color:color-mix(in oklab, var(--danger) 55%, var(--border))}
+
+    /* Grids */
+    .garage-calc .grid{display:grid;gap:14px}
+    .garage-calc .grid.cols-1{grid-template-columns:1fr}
+    .garage-calc .grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .garage-calc .grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .garage-calc .grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media(max-width:900px){
+      .garage-calc .grid.cols-4{grid-template-columns:repeat(2,1fr)}
+      .garage-calc .grid.cols-3{grid-template-columns:repeat(2,1fr)}
+    }
+    @media(max-width:560px){
+      .garage-calc .grid.cols-2,.garage-calc .grid.cols-3,.garage-calc .grid.cols-4{grid-template-columns:1fr}
+    }
+
+    /* Choice tiles */
+    .garage-calc .choice{
+      background:var(--surface-2);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:10px;
+      display:flex;flex-direction:column;align-items:center;gap:8px;
+      cursor:pointer;min-height:122px;
+    }
+    .garage-calc .choice:hover{filter:brightness(0.99)}
+    .garage-calc .choice img{
+      width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--border)
+    }
+    .garage-calc .choice strong{font-size:13.5px;text-align:center;color:var(--text)!important;line-height:1.15}
+    .garage-calc .choice[aria-checked="true"]{
+      border-color:var(--brand);
+      box-shadow:0 10px 24px rgba(230,177,11,.12);
+      background:color-mix(in oklab, var(--brand) 9%, var(--surface-2));
+    }
+    .garage-calc .choice:focus-visible{outline:2px solid var(--ring)}
+
+    /* Rows / Buttons */
+    .garage-calc .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    .garage-calc .row .spacer{flex:1}
+    .garage-calc button{appearance:none;border:0;border-radius:12px;font-weight:800;padding:12px 16px;cursor:pointer}
+    .garage-calc .btn{background:var(--surface-2);border:1px solid var(--border);color:var(--text)}
+    .garage-calc .btn:hover{filter:brightness(0.985)}
+    .garage-calc .btn-primary{background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#111}
+    .garage-calc .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .garage-calc .btn:disabled{opacity:.5;cursor:not-allowed}
+    .garage-calc .helper{font-size:13px;color:var(--muted)}
+    .garage-calc .error{color:var(--danger);font-weight:900}
+
+    /* Sticky bottom bar — tylko nawigacja (bez ceny) */
+    .garage-calc .sticky-bar{
+      position:fixed;inset:auto 0 0 0;
+      background:linear-gradient(180deg,transparent,color-mix(in oklab,var(--bg) 65%,transparent)),var(--surface);
+      border-top:1px solid var(--border);
+      padding:12px 16px;display:flex;align-items:center;gap:12px;z-index:50;
+      min-height:var(--sticky-h);
+      padding-bottom:calc(10px + env(safe-area-inset-bottom));
+    }
+    @media(max-width:560px){
+      .garage-calc .sticky-bar{gap:10px}
+      .garage-calc .sticky-bar button{flex:1 1 48%}
+    }
+
+    /* Lokalne przyciski w karcie */
+    .garage-calc .local-nav{margin-top:16px}
+    .garage-calc .local-nav .btn-primary{margin-left:auto}
+
+    /* Checkboxy */
+    .garage-calc .cbx{
+      display:inline-flex;align-items:center;gap:8px;padding:10px 12px;
+      background:var(--surface-2);border:1px solid var(--border);border-radius:12px
+    }
+    .garage-calc .cbx input{margin:0}
+    .garage-calc .cbx svg{width:18px;height:18px;stroke:currentColor}
+
+    /* Subcard */
+    .garage-calc .subcard{
+      background:var(--surface-2);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:14px;
+    }
+  </style>
+  <div class="container">
+    <div class="topbar">
+      <div><h1></h1></div>
+    </div>
+
+    <!-- Profesjonalny pasek postępu -->
+    <nav class="gc-stepper" aria-label="Postęp">
+      <div class="gc-stepper-track" aria-hidden="true">
+        <div class="gc-stepper-fill" id="gcStepperFill"></div>
+      </div>
+      <div class="gc-steps" id="gcSteps"></div>
+    </nav>
+
+    <section class="card fade-in" id="step"></section>
+  </div>
+
+  <!-- Przyklejony pasek nawigacyjny -->
+  <div class="sticky-bar" role="navigation" aria-label="Nawigacja kroków">
+    <div class="spacer"></div>
+    <button class="btn-outline" id="prevBtn" type="button">Wstecz</button>
+    <button class="btn-primary" id="nextBtn" type="button">Dalej</button>
+  </div>
+
+  <script>
+    /* ====== Helpers ====== */
+    const root = document.getElementById('garageCalc');
+    const qs=(s,sc=root)=>sc.querySelector(s);
+    const qsa=(s,sc=root)=>Array.from(sc.querySelectorAll(s));
+    const zakresOpt=(min,max,step,extra=[])=>{
+      const arr=[];
+      for(let i=min;i<=max;i+=step) arr.push(i.toFixed(1));
+      for(const e of extra){ if(!arr.includes(e)) arr.push(e); }
+      arr.sort((a,b)=>parseFloat(a)-parseFloat(b));
+      return arr;
+    };
+    // structuredClone fallback (starsze przeglądarki)
+    const _clone = (obj)=> (window.structuredClone ? window.structuredClone(obj) : JSON.parse(JSON.stringify(obj)));
+
+    // ===== CAPI helpers (cookies / fbc) =====
+    function getCookie(name){
+      const esc = name.replace(/([.$?*|{}()[\]\\/+^])/g,'\\$1');
+      const m = document.cookie.match(new RegExp('(?:^|; )' + esc + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+    function buildFbcFromFbclid(){
+      const fbclid = new URLSearchParams(window.location.search).get('fbclid');
+      if(!fbclid) return '';
+      const ts = Math.floor(Date.now()/1000);
+      return `fb.1.${ts}.${fbclid}`;
+    }
+
+
+    function scrollCalcTop(){
+      const adminBar=document.getElementById('wpadminbar');
+      const offset=adminBar?adminBar.offsetHeight:0;
+      const y=root.getBoundingClientRect().top+window.scrollY-offset-8;
+      requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'smooth'}));
+    }
+
+    /* ====== Walidacje ====== */
+    function isValidEmail(email){
+      const e = String(email||'').trim().toLowerCase();
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+    }
+    function normalizePhone(raw){
+      const cleaned = String(raw||'').replace(/[()\s-]/g,'').trim();
+      if(cleaned.startsWith('+')) return '+' + cleaned.slice(1).replace(/\D/g,'');
+      return cleaned.replace(/\D/g,'');
+    }
+    function isValidPLPhone(raw){
+      const p = normalizePhone(raw);
+      if(p.startsWith('+48')) return /^\d{9}$/.test(p.slice(3));
+      if(p.startsWith('48') && p.length===11) return /^\d{9}$/.test(p.slice(2));
+      return /^\d{9}$/.test(p);
+    }
+
+    /* ====== Dane opcji ====== */
+    const ROOF_SLOPES=[
+      {name:'dwuspadowy',label:'Dwuspadowy',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/06/dwuspad.png'},
+      {name:'tyl',label:'Spad w tył',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/06/spad-w-tyl.png'},
+      {name:'prawo',label:'Spad w prawo',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/06/spad-w-prawo.png'},
+      {name:'lewo',label:'Spad w lewo',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/06/spad-w-lewo.png'},
+      {name:'dwuspadowy_pt',label:'Dwuspadowy przód–tył',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/06/dwuspad.png'}
+    ];
+    const ULOZENIE_BLACHY=[
+      {name:'poziomo',label:'Poziomo',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Poziome-przetloczenie.png'},
+      {name:'pionowo',label:'Pionowo',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Pionowe-przetloczenie-e1748554071996.png'}
+    ];
+    const POKRYCIA_DACHU=[
+      {name:'trapezowa',label:'Blacha trapezowa',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Blacha-trapezowa.png'},
+      {name:'blachodachowka',label:'Blachodachówka (+60zł/m²)',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Blachodachowka.png'}
+    ];
+    const BRAMY=[
+      {name:'Uchylna',value:'uchylna',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Brama-uchylna.png'},
+      {name:'Dwuskrzydłowa',value:'dwuskrzydlowa',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Brama_dwuskrzydlowa-1.png'},
+      {name:'Segmentowa',value:'segmentowa',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Brama-segmentowa.png'},
+      {name:'Brak bramy',value:'none',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/12/bez-bramy.png'}
+    ];
+    const KOLORY=[
+      {name:'Złoty dąb',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Zloty-dab-1.png'},
+      {name:'Ciemny Orzech',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/orzech-1.png'},
+      {name:'Multigross',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/multigross-1.png'},
+      {name:'Winchester',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/06/winchester.png'},
+      {name:'Orzech laskowy',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Orzech-laskowy-1.png'},
+      {name:'Antracyt drewnopodobny',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Antracyt-drewnopodobny.png'},
+      {name:'RAL7016 Antracyt',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Antracyt.png'},
+      {name:'BTX7016 Antracyt MATOWY',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Antracyt-MAT.png'},
+      {name:'RAL8017 Ciemny brąz',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/RAL8017-.png'},
+      {name:'BTX8017 Ciemny brąz MATOWY',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/BTX8017-.png'},
+      {name:'RAL3005 Wiśnia',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Wisnia-polysk.png'},
+      {name:'BTX3005 Wiśnia MATOWY',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Wisnia-MAT.png'},
+      {name:'RAL3011 Czerwony',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Czerwony-polysk.png'},
+      {name:'RAL1002 Piaskowy',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Piaskowy.png'},
+      {name:'BTX6032 Zielony MATOWY',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Zielony-MAT.png'},
+      {name:'RAL8004 Ceglasty',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Ceglasty.png'},
+      {name:'BTX8004 Ceglasty MATOWY',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Ceglasty-MAT.png'},
+      {name:'RAL9010 Biały',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Bialy.png'},
+      {name:'RAL9006 Aluminium',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Aluminium.png'},
+      {name:'RAL7035 Brudny Biały',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Brudny-bialy.png'},
+      {name:'BTX9005 Czarny MATOWY',img:'https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Czarny-MAT.png'}
+    ];
+    const KOLORY_DACH=KOLORY.filter(k=>!['Złoty dąb','Ciemny Orzech','Multigross','Winchester','Orzech laskowy','Antracyt drewnopodobny'].includes(k.name));
+
+    const segmentWidths=['2.5','2.7','2.9','3.1','3.3','3.5','3.7','3.9','4.1','4.3','4.5','4.7','4.9','5.1'];
+    const segmentHeights=['2.00','2.24','2.46','2.60','2.80','3.00'];
+    const segmentGatePrices={
+      '2.5':{'2.00':4520,'2.24':4800,'2.46':5100,'2.60':5400,'2.80':5800,'3.00':5950},
+      '2.7':{'2.00':4700,'2.24':5000,'2.46':5300,'2.60':5500,'2.80':5850,'3.00':6100},
+      '2.9':{'2.00':4900,'2.24':5200,'2.46':5500,'2.60':5900,'2.80':6100,'3.00':6300},
+      '3.1':{'2.00':5100,'2.24':5400,'2.46':5700,'2.60':5900,'2.80':6300,'3.00':6500},
+      '3.3':{'2.00':5200,'2.24':5550,'2.46':5920,'2.60':6120,'2.80':6520,'3.00':6760},
+      '3.5':{'2.00':5400,'2.24':5740,'2.46':6140,'2.60':6350,'2.80':6750,'3.00':6950},
+      '3.7':{'2.00':5580,'2.24':5920,'2.46':6360,'2.60':6580,'2.80':6990,'3.00':7180},
+      '3.9':{'2.00':5750,'2.24':6120,'2.46':6560,'2.60':6800,'2.80':7200,'3.00':7390},
+      '4.1':{'2.00':5920,'2.24':6300,'2.46':6780,'2.60':7030,'2.80':7450,'3.00':7600},
+      '4.3':{'2.00':6100,'2.24':6480,'2.46':6970,'2.60':7260,'2.80':7690,'3.00':7830},
+      '4.5':{'2.00':6400,'2.24':6660,'2.46':7180,'2.60':7500,'2.80':7930,'3.00':8040},
+      '4.7':{'2.00':6480,'2.24':6840,'2.46':7370,'2.60':7730,'2.80':8180},
+      '4.9':{'2.00':6640,'2.24':7030,'2.46':7600,'2.60':7950},
+      '5.1':{'2.00':6850,'2.24':7230,'2.46':7770,'2.60':8310}
+    };
+
+    /* ====== State ====== */
+    const DEFAULT_STATE={
+      step:0,
+      width:'3.0',length:'5.0',
+      roofSlope:'dwuspadowy',dachTyp:'trapezowa',
+      kolorDach:'RAL7016 Antracyt',kolorScian:'RAL7016 Antracyt',
+      ulozenieBlachy:'pionowo',gateType:'uchylna',
+      uchylnaWidth:'3.0',uchylnaHeight:'2.0',uchylnaCount:1,uchylnaAutomat:0,
+      dwuskrzydlowaWidth:'3.0',dwuskrzydlowaHeight:'2.0',dwuskrzydlowaCount:1,
+      segmentWidth:'2.5',segmentHeight:'2.00',segmentCount:1,
+      kolorBrama:'RAL7016 Antracyt',
+      okna:0,drzwi:0,
+      filc:false,orynnowanie:false,profil:false,wneka:false,dzialowa:false,
+      wiata:false,wiataWidth:'0.0',wiataLength:'0.0',
+      lamelBok:false,lamelPrzod:false,lamelTyl:false,
+      tylnaWiata:false,tylnaWiataWidth:'0.0',tylnaWiataDepth:'0.0',
+      lamelTylTylny:false,lamelPrawyTylny:false,lamelLewyTylny:false,
+      wycenaId:null
+    };
+
+    const STORAGE_KEY='garage_calc_state_v2';
+    localStorage.removeItem(STORAGE_KEY);
+    const state=_clone(DEFAULT_STATE);
+
+    function roofEff(){ return state.roofSlope; }
+
+    function loadState(){
+      try{
+        const raw=localStorage.getItem(STORAGE_KEY);
+        if(!raw) return _clone(DEFAULT_STATE);
+        const parsed=JSON.parse(raw);
+        return {..._clone(DEFAULT_STATE), ...parsed};
+      }catch(e){
+        return _clone(DEFAULT_STATE);
+      }
+    }
+    function saveState(){
+      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+    }
+
+    /* ====== Kalkulacja (LOGIKA ZACHOWANA) ====== */
+    function policzCene(){
+      const s=state; const width=parseFloat(s.width)||0; const length=parseFloat(s.length)||0; const area=width*length; let wiataArea=0; let price=0;
+      let baseRate = area<=23?280: area<=36?275:270; price = area*baseRate;
+      price += (parseInt(s.okna)||0)*400; price += (parseInt(s.drzwi)||0)*500;
+
+      if(s.gateType==='uchylna'){
+        const c=+s.uchylnaCount||1; const gw=parseFloat(s.uchylnaWidth)||3; const gh=parseFloat(s.uchylnaHeight)||2;
+        const extraW=Math.max(0,(gw-3)*10); const extraH=Math.max(0,(gh-2)*10);
+        price += c*(1000 + (extraW+extraH)*100);
+        if(gh>2) price += area*((gh-2)*100);
+        price += (+s.uchylnaAutomat||0)*1000;
+        if(roofEff()==='tyl' && (+s.uchylnaAutomat||0)>0) price += area*30;
+      }
+      else if(s.gateType==='dwuskrzydlowa'){
+        const c=+s.dwuskrzydlowaCount||1; const gw=parseFloat(s.dwuskrzydlowaWidth)||3; const gh=parseFloat(s.dwuskrzydlowaHeight)||2;
+        const extraW=Math.max(0,(gw-3)*10); const extraH=Math.max(0,(gh-2)*10);
+        price += c*(1500 + (extraW+extraH)*100);
+        if(gh>2) price += area*((gh-2)*100);
+      }
+      else if(s.gateType==='segmentowa'){
+        const c=+s.segmentCount||1; const gwKey=(parseFloat(s.segmentWidth)||2.5).toFixed(1); const ghKey=(parseFloat(s.segmentHeight)||2.0).toFixed(2);
+        const base=(segmentGatePrices[gwKey]||{})[ghKey]||0;
+        price += c*base; price += area*100;
+        const gh=parseFloat(s.segmentHeight)||2.0;
+        if(gh>2) price += area*Math.round((gh-2.0)*100);
+      }
+
+      if(s.wiata && parseFloat(s.wiataWidth)>0 && parseFloat(s.wiataLength)>0){
+        const w=parseFloat(s.wiataWidth)||0; const l=parseFloat(s.wiataLength)||0;
+        wiataArea=w*l; price += wiataArea*200;
+        if(s.lamelBok) price += l*2.3*40;
+        if(s.lamelPrzod) price += w*2.3*40;
+        if(s.lamelTyl) price += w*2.3*40;
+        if(['dwuspadowy','dwuspadowy_pt','prawo','lewo'].includes(roofEff())){
+          let gh=2.0;
+          if(s.gateType==='uchylna') gh=parseFloat(s.uchylnaHeight)||2.0;
+          else if(s.gateType==='dwuskrzydlowa') gh=parseFloat(s.dwuskrzydlowaHeight)||2.0;
+          else if(s.gateType==='segmentowa') gh=parseFloat(s.segmentHeight)||2.0;
+          let f=0;
+          if(gh===2.0) f=20; else if(gh===2.5) f=25; else if(gh===3.0) f=30; else if(gh===3.5) f=35;
+          if(f>0) price += (width+w)*l*f;
+        }
+      }
+
+      if(s.dachTyp==='blachodachowka') price += (area+wiataArea)*60;
+      if(s.filc) price += (area+wiataArea)*11;
+
+      if(s.orynnowanie){
+        const r=roofEff();
+        if(r==='dwuspadowy'||r==='dwuspadowy_pt') price += length*2*50;
+        else if(r==='tyl') price += width*50;
+        else price += length*50;
+        if(r==='dwuspadowy_pt'){
+          const totalWidth = width + (s.wiata ? (parseFloat(s.wiataWidth)||0) : 0);
+          const totalDepth = length + (s.tylnaWiata ? (parseFloat(s.tylnaWiataDepth)||0) : 0);
+          price += totalWidth * totalDepth * 10;
+        }
+      }
+
+      if(s.profil) price += (area+wiataArea)*35;
+      if(s.wneka) price += 1500;
+      if(s.dzialowa) price += 1000;
+
+      if(s.tylnaWiata && parseFloat(s.tylnaWiataWidth)>0 && parseFloat(s.tylnaWiataDepth)>0){
+        const tw=parseFloat(s.tylnaWiataWidth)||0; const td=parseFloat(s.tylnaWiataDepth)||0;
+        const tylArea=tw*td; price += tylArea*200;
+        if(s.lamelPrawyTylny) price += td*2.3*40;
+        if(s.lamelLewyTylny) price += td*2.3*40;
+        if(s.lamelTylTylny) price += tw*2.3*40;
+      }
+
+      return Math.round(price);
+    }
+
+    /* ====== Flow ====== */
+    function buildFlow(){
+      return [
+        {id:'dims', label:'Wymiary'},
+        {id:'roof', label:'Dach'},
+        {id:'walls', label:'Kolor'},
+        {id:'gate', label:'Brama'},
+        {id:'extras', label:'Dodatki'},
+        {id:'sideAsk', label:'Wiata'},
+        ...(state.wiata ? [{id:'sideParams', label:'Wiata'}] : []),
+        {id:'rearAsk', label:'Wiata'},
+        ...(state.tylnaWiata ? [{id:'rearParams', label:'Wiata'}] : []),
+        {id:'summary', label:'Podsum.'}
+      ];
+    }
+    function clampStep(){
+      const flow=buildFlow();
+      if(state.step<0) state.step=0;
+      if(state.step>flow.length-1) state.step=flow.length-1;
+      return flow;
+    }
+
+    /* ====== Profesjonalny stepper render ====== */
+    function renderStepper(){
+      const flow = clampStep();
+
+      const fill = qs('#gcStepperFill');
+      const percent = flow.length <= 1 ? 0 : Math.round((state.step / (flow.length - 1)) * 100);
+      if(fill) fill.style.width = `${percent}%`;
+
+      const stepsWrap = qs('#gcSteps');
+      if(!stepsWrap) return;
+
+      const checkSvg = `
+        <svg class="gc-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 6L9 17l-5-5"></path>
+        </svg>
+      `;
+
+      stepsWrap.innerHTML = flow.map((x, idx) => {
+        const isDone = state.step > idx;
+        const isCurrent = state.step === idx;
+        const canGo = idx <= state.step;
+
+        const classes = [
+          'gc-step',
+          isDone ? 'is-done' : '',
+          isCurrent ? 'is-current' : ''
+        ].join(' ').trim();
+
+        const badge = isDone ? checkSvg : String(idx + 1);
+
+        return `
+          <button
+            type="button"
+            class="${classes}"
+            data-action="goStep"
+            data-step="${idx}"
+            ${canGo ? '' : 'disabled'}
+            aria-current="${isCurrent ? 'step' : 'false'}"
+            aria-label="Krok ${idx+1}: ${x.label}"
+            title="${x.label}"
+          >
+            <div class="gc-badge">${badge}</div>
+            <div class="gc-label">
+              <strong>${x.label}</strong>
+              <span>${isCurrent ? 'Aktualny krok' : (isDone ? 'Zakończony' : 'Następny')}</span>
             </div>
-            <div class="sgb-contact">
-                <span class="icon">📞</span>
-                <div>
-                    <small>Masz pytania?</small>
-                    <strong>(+48) 883 556 143</strong>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /* ====== UI helpers ====== */
+    function optionGrid(name, items, selected){
+      return `<div class="grid cols-4">${items.map(x=>`
+        <button type="button" class="choice" role="radio" aria-checked="${selected===x.value||selected===x.name}"
+          data-name="${x.value||x.name}" data-bind="${name}">
+          <img src="${x.img}" alt="" loading="lazy" decoding="async"/>
+          <strong>${x.label||x.name}</strong>
+        </button>`).join('')}
+      </div>`;
+    }
+    function colorGrid(id,label,list,selected){
+      return `<label>${label}</label>
+        <div class="grid cols-4">
+          ${list.map(k=>`
+            <button type="button" class="choice" role="radio" aria-checked="${selected===k.name}"
+              data-name="${k.name}" data-bind="${id}">
+              <img src="${k.img}" alt="${k.name}" loading="lazy" decoding="async"/>
+              <strong>${k.name}</strong>
+            </button>`).join('')}
+        </div>`;
+    }
+    function selectU(id,label,values,sel,unit){
+      return `<label for="${id}">${label}</label>
+        <select id="${id}">
+          ${values.map(v=>`<option value="${v}" ${sel==v?"selected":""}>${unit?`${v} ${unit}`:v}</option>`).join('')}
+        </select>`;
+    }
+    function number(id,label,min,max,val,step=1){
+      return `<label for="${id}">${label}</label>
+        <input id="${id}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${val}"/>`;
+    }
+    function checkboxIcon(id,label,icon,checked){
+      return `<label class="cbx"><input id="${id}" type="checkbox" ${checked?"checked":""}/> <span>${icon}${label}</span></label>`;
+    }
+    function checkboxPlain(id,label,checked){
+      return `<label class="cbx"><input id="${id}" type="checkbox" ${checked?"checked":""}/> <span>${label}</span></label>`;
+    }
+
+    const localNavHtml=(isLast)=>`
+      <div class="row local-nav">
+        <button type="button" class="btn" id="localPrev">Wstecz</button>
+        <div class="spacer"></div>
+        <button type="button" class="btn-primary" id="localNext">${isLast?'Sprawdź cenę':'Dalej'}</button>
+      </div>`;
+
+    const elStep = qs('#step');
+
+    function renderStep(){
+      const flow=clampStep();
+      renderStepper();
+
+      const stepId=flow[state.step]?.id || 'dims';
+      let h='';
+
+      if(stepId==='dims'){
+        h=`<h2>Podaj wymiary</h2>
+           <div class="grid cols-2">
+             ${selectU('width','Szerokość', zakresOpt(2,15,0.5,['5.8']), state.width, 'm')}
+             ${selectU('length','Długość', zakresOpt(2,15,0.5,['5.8']), state.length, 'm')}
+           </div>
+           ${localNavHtml(false)}`;
+      }
+      else if(stepId==='roof'){
+        h=`<h2>Dach</h2>
+           <h3>Kierunek spadu</h3>
+           ${optionGrid('roofSlope', ROOF_SLOPES, state.roofSlope)}
+           <div style="height:10px"></div>
+           <h3>Pokrycie dachu</h3>
+           ${optionGrid('dachTyp', POKRYCIA_DACHU, state.dachTyp)}
+           <div style="height:10px"></div>
+           ${colorGrid('kolorDach','Kolor dachu', KOLORY_DACH, state.kolorDach)}
+           ${localNavHtml(false)}`;
+      }
+      else if(stepId==='walls'){
+        h=`<h2>Ściany</h2>
+           <h3>Przetłoczenie (ułożenie blachy)</h3>
+           ${optionGrid('ulozenieBlachy', ULOZENIE_BLACHY, state.ulozenieBlachy)}
+           <div style="height:10px"></div>
+           ${colorGrid('kolorScian','Kolor poszycia ścian', KOLORY, state.kolorScian)}
+           ${localNavHtml(false)}`;
+      }
+      else if(stepId==='gate'){
+        h=`<h2>Wybierz bramę</h2>
+           ${optionGrid('gateType', BRAMY, state.gateType)}
+           <div id="brama-param" class="subcard" style="margin-top:12px"></div>
+           ${localNavHtml(false)}`;
+      }
+      else if(stepId==='extras'){
+        h=`<h2>Dodatki i akcesoria</h2>
+           <div class="grid cols-2">
+             ${number('okna','Liczba okien',0,10,state.okna)}
+             ${number('drzwi','Liczba drzwi',0,10,state.drzwi)}
+             ${checkboxIcon('filc',' Filc pod dach','<svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h10"/></svg>', state.filc)}
+             ${checkboxIcon('orynnowanie',' Orynnowanie','<svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path d="M3 6h18M6 6v4a6 6 0 0 0 12 0V6"/></svg>', state.orynnowanie)}
+             ${checkboxIcon('profil',' Profil 40×60','<svg fill="none" viewBox="0 0 24 24" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9z"/></svg>', state.profil)}
+             ${checkboxIcon('wneka',' Wnęka','<svg fill="none" viewBox="0 0 24 24" stroke-width="2"><rect x="4" y="4" width="10" height="16" rx="2"/><path d="M14 8h6v8h-6"/></svg>', state.wneka)}
+             ${checkboxIcon('dzialowa',' Ściana działowa','<svg fill="none" viewBox="0 0 24 24" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16"/></svg>', state.dzialowa)}
+           </div>
+           ${localNavHtml(false)}`;
+      }
+      else if(stepId==='sideAsk'){
+        h=`<h2>Wiaty</h2>
+           <div class="row">
+             <strong>Wiata boczna?</strong>
+             <button class="btn" data-action="setWiata" data-value="true" type="button">Tak</button>
+             <button class="btn" data-action="setWiata" data-value="false" type="button">Nie</button>
+           </div>
+           ${localNavHtml(false)}`;
+      }
+      else if(stepId==='sideParams'){
+        h=`<h2>Parametry wiaty bocznej</h2>
+           <div class="grid cols-2">
+             ${selectU('wiataWidth','Szerokość wiaty', zakresOpt(0.5,6.0,0.5,['5.8']), state.wiataWidth, 'm')}
+             ${selectU('wiataLength','Długość wiaty', zakresOpt(0.5,9.0,0.5,['5.8']), state.wiataLength, 'm')}
+           </div>
+           <div class="row" style="margin-top:10px">
+             ${checkboxPlain('lamelBok','Lamele boczne', state.lamelBok)}
+             ${checkboxPlain('lamelPrzod','Lamele z przodu', state.lamelPrzod)}
+             ${checkboxPlain('lamelTyl','Lamele z tyłu', state.lamelTyl)}
+           </div>
+           ${localNavHtml(false)}`;
+      }
+      else if(stepId==='rearAsk'){
+        h=`<h2>Wiaty</h2>
+           <div class="row">
+             <strong>Wiata tylna?</strong>
+             <button class="btn" data-action="setTylnaWiata" data-value="true" type="button">Tak</button>
+             <button class="btn" data-action="setTylnaWiata" data-value="false" type="button">Nie</button>
+           </div>
+           ${localNavHtml(false)}`;
+      }
+      else if(stepId==='rearParams'){
+        h=`<h2>Parametry wiaty tylnej</h2>
+           <div class="grid cols-2">
+             ${selectU('tylnaWiataWidth','Szerokość wiaty tylnej', zakresOpt(1.0,10.0,0.5), state.tylnaWiataWidth,'m')}
+             ${selectU('tylnaWiataDepth','Głębokość wiaty tylnej', zakresOpt(1.0,6.0,0.5), state.tylnaWiataDepth,'m')}
+           </div>
+           <div class="grid cols-2" style="margin-top:10px">
+             ${checkboxIcon('lamelPrawyTylny',' Lamele z prawej','<svg fill="none" viewBox="0 0 24 24" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9z"/></svg>', state.lamelPrawyTylny)}
+             ${checkboxIcon('lamelLewyTylny',' Lamele z lewej','<svg fill="none" viewBox="0 0 24 24" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9z"/></svg>', state.lamelLewyTylny)}
+             ${checkboxIcon('lamelTylTylny',' Lamele z tyłu','<svg fill="none" viewBox="0 0 24 24" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9z"/></svg>', state.lamelTylTylny)}
+           </div>
+           ${localNavHtml(false)}`;
+      }
+      else { /* summary */
+        if(!state.wycenaId) state.wycenaId=Math.floor(Math.random()*1_000_000);
+
+        h=`<h2>Wyślij prośbę o wycenę</h2>
+           <div class="subcard">
+             <form id="sendOfferForm" class="grid cols-1" autocomplete="on" novalidate>
+               <div>
+                 <label for="klientImie">Imię</label>
+                 <input id="klientImie" name="imie" type="text" required placeholder="Jan" autocomplete="name"/>
+               </div>
+
+               <div class="grid cols-2">
+                 <div>
+                   <label for="klientEmail">E-mail</label>
+                   <input id="klientEmail" name="email" type="email" required placeholder="jan@przyklad.pl" autocomplete="email"/>
+                 </div>
+                 <div>
+                   <label for="klientEmail2">Potwierdź e-mail</label>
+                   <input id="klientEmail2" name="email2" type="email" required placeholder="powtórz adres e-mail" autocomplete="email"/>
+                 </div>
+               </div>
+
+               <div>
+                 <label for="klientTel">Telefon</label>
+                 <input id="klientTel" name="tel" type="tel" required placeholder="500 600 700" autocomplete="tel" inputmode="tel"/>
+               </div>
+
+               <div>
+                 <label for="klientZakup">Kiedy planujesz zakup garażu?</label>
+                 <select id="klientZakup" name="zakup" required>
+                   <option value="" selected disabled>Wybierz...</option>
+                   <option value="Natychmiast">Natychmiast</option>
+                   <option value="W ciągu miesiąca">W ciągu miesiąca</option>
+                   <option value="2-3 miesiące">2–3 miesiące</option>
+                   <option value="3-6 miesięcy">3–6 miesięcy</option>
+                   <option value="Sprawdzam z ciekawości">Sprawdzam z ciekawości</option>
+                 </select>
+               </div>
+
+               <div>
+                 <label for="klientMsg">Wiadomość (opcjonalnie)</label>
+                 <input id="klientMsg" name="message" type="text" placeholder="Np. preferowany termin..."/>
+               </div>
+
+               <div class="helper">Pełną wycenę otrzymasz na e-mail po kliknięciu „Sprawdź cenę”.</div>
+
+
+
+               <!-- CAPI / Meta (hidden) -->
+               <input type="hidden" id="capiEvent" name="Event" value="">
+               <input type="hidden" id="capiIp" name="Ip" value="">
+               <input type="hidden" id="capiFbp" name="FBP" value="">
+               <input type="hidden" id="capiFbc" name="FBC" value="">
+               <input type="hidden" id="capiUserAgent" name="USER Agent" value="">
+               <input type="hidden" id="capiEventTime" name="event_time" value="">
+               <!-- Brak przycisku submit -->
+               <div id="sendOfferMsg" role="status" aria-live="polite" class="helper"></div>
+             </form>
+           </div>
+           ${localNavHtml(true)}`;
+      }
+
+      elStep.innerHTML=h;
+      bindDynamic();
+      updateButtons();
+      saveState();
+    }
+
+    /* ====== Parametry bram (UI) ====== */
+    function renderGateParams(){
+      const wrap=qs('#brama-param');
+      if(!wrap) return;
+      let h='';
+      if(state.gateType==='uchylna'){
+        h+= `${selectU('uchylnaWidth','Szerokość uchylnej', zakresOpt(3.0,3.4,0.1).concat(['3.5']), state.uchylnaWidth,'m')}`;
+        h+= `${selectU('uchylnaHeight','Wysokość uchylnej', zakresOpt(2.0,2.9,0.1).concat(['3.0']), state.uchylnaHeight,'m')}`;
+        h+= `${selectU('uchylnaCount','Ilość bram', ['1','2','3','4'], String(state.uchylnaCount),'szt.')}`;
+        h+= `${selectU('uchylnaAutomat','Ilość automatów', ['0','1','2','3','4'], String(state.uchylnaAutomat),'szt.')}`;
+      } else if(state.gateType==='dwuskrzydlowa'){
+        h+= `${selectU('dwuskrzydlowaWidth','Szerokość dwuskrzydłowej', zakresOpt(3.0,4.5,0.1), state.dwuskrzydlowaWidth,'m')}`;
+        h+= `${selectU('dwuskrzydlowaHeight','Wysokość dwuskrzydłowej', zakresOpt(2.0,3.4,0.1).concat(['3.5']), state.dwuskrzydlowaHeight,'m')}`;
+        h+= `${selectU('dwuskrzydlowaCount','Ilość bram', ['1','2','3','4'], String(state.dwuskrzydlowaCount),'szt.')}`;
+      } else if(state.gateType==='segmentowa'){
+        h+= `${selectU('segmentWidth','Szerokość segmentowej', segmentWidths, state.segmentWidth,'m')}`;
+        h+= `${selectU('segmentHeight','Wysokość segmentowej', segmentHeights, state.segmentHeight,'m')}`;
+        h+= `${selectU('segmentCount','Ilość bram', ['1','2','3','4'], String(state.segmentCount),'szt.')}`;
+      } else {
+        h+= `<div class="helper">Wybrano: brak bramy.</div>`;
+      }
+      wrap.innerHTML=h;
+    }
+
+    /* ====== Bindowanie zdarzeń ====== */
+    function bindDynamic(){
+      const flow=buildFlow();
+      if(flow[state.step]?.id==='gate') renderGateParams();
+
+      const form = qs('#sendOfferForm');
+      if(form && !form.dataset.bound){
+        form.dataset.bound='1';
+        form.addEventListener('submit', async (e)=>{
+          e.preventDefault();
+
+          const imie=qs('#klientImie').value.trim();
+          const email=qs('#klientEmail').value.trim();
+          const email2=qs('#klientEmail2').value.trim();
+          const tel=qs('#klientTel').value.trim();
+          const message=qs('#klientMsg')?.value?.trim()||'';
+          const zakup=qs('#klientZakup')?.value || '';
+
+          const msgEl = qs('#sendOfferMsg');
+          if(msgEl) msgEl.textContent='';
+
+          if(!imie || !email || !email2 || !tel || !zakup){
+            if(msgEl) msgEl.innerHTML='<span class="error">Uzupełnij wszystkie wymagane pola.</span>';
+            return;
+          }
+          if(!isValidEmail(email) || !isValidEmail(email2)){
+            if(msgEl) msgEl.innerHTML='<span class="error">Podaj poprawny adres e-mail.</span>';
+            return;
+          }
+          if(email.toLowerCase() !== email2.toLowerCase()){
+            if(msgEl) msgEl.innerHTML='<span class="error">Adresy e-mail nie są identyczne.</span>';
+            return;
+          }
+          if(!isValidPLPhone(tel)){
+            if(msgEl) msgEl.innerHTML='<span class="error">Podaj poprawny numer telefonu (9 cyfr, opcjonalnie +48).</span>';
+            return;
+          }
+
+
+          // ===== CAPI / Meta =====
+          const capiEvent = `event_${Date.now()}_${Math.random().toString(36).slice(2,10)}`;
+          const capiEventName = 'Lead';
+          const capiFbp = getCookie('_fbp');
+          const capiFbc = getCookie('_fbc') || buildFbcFromFbclid();
+          const capiUA  = navigator.userAgent || '';
+          const capiEventTime = Math.floor(Date.now()/1000);
+
+          // IP z przeglądarki zostaw puste — wiarygodne IP ustawisz w PHP
+          const capiIp = '';
+
+          // Uzupełnij hidden inputy (dla debug / podglądu)
+          const he = qs('#capiEvent'); if(he) he.value = capiEvent;
+          const hip = qs('#capiIp'); if(hip) hip.value = capiIp;
+          const hfbp = qs('#capiFbp'); if(hfbp) hfbp.value = capiFbp;
+          const hfbc = qs('#capiFbc'); if(hfbc) hfbc.value = capiFbc;
+          const hua = qs('#capiUserAgent'); if(hua) hua.value = capiUA;
+          const ht = qs('#capiEventTime'); if(ht) ht.value = String(capiEventTime);
+
+          const cena=policzCene();
+          const wycenaId = state.wycenaId || (state.wycenaId=Math.floor(Math.random()*1_000_000));
+          const podsumowanie = makeSummary(state, cena);
+
+          const p=new URLSearchParams(window.location.search);
+          const formData=new FormData();
+
+          formData.append('imie',imie);
+          formData.append('email',email);
+          formData.append('tel',tel);
+          formData.append('message',message);
+          formData.append('zakup', zakup);
+          formData.append('wycenaId',String(wycenaId));
+          formData.append('cena',String(cena));
+          formData.append('podsumowanie',podsumowanie);
+
+          // CAPI / Meta -> do PHP / Arkusza / CAPI
+          formData.append('Event', capiEvent);
+          // Zachowaj nazwę zdarzenia osobno (dla mapowania CAPI)
+          formData.append('event_name', capiEventName);
+          formData.append('Ip', capiIp);
+          formData.append('FBP', capiFbp);
+          formData.append('FBC', capiFbc);
+          formData.append('USER Agent', capiUA);
+          formData.append('event_time', String(capiEventTime));
+
+
+          for(const key of ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid'])
+            formData.append(key, p.get(key)||'');
+
+          formData.append('konfiguracja_json', JSON.stringify(state));
+
+          formData.append('szerokosc', state.width);
+          formData.append('dlugosc', state.length);
+          formData.append('dach_spad', state.roofSlope);
+          formData.append('dach_typ', state.dachTyp);
+          formData.append('kolor_dach', state.kolorDach);
+          formData.append('kolor_scian', state.kolorScian);
+          formData.append('ulozenie_blachy', state.ulozenieBlachy);
+          formData.append('brama_typ', state.gateType);
+
+          if(state.gateType==='uchylna'){
+            formData.append('brama_uchylna_szer', state.uchylnaWidth);
+            formData.append('brama_uchylna_wys', state.uchylnaHeight);
+            formData.append('brama_uchylna_ilosc', String(state.uchylnaCount));
+            formData.append('brama_uchylna_automat', String(state.uchylnaAutomat));
+          } else if(state.gateType==='dwuskrzydlowa'){
+            formData.append('brama_dwuskr_szer', state.dwuskrzydlowaWidth);
+            formData.append('brama_dwuskr_wys', state.dwuskrzydlowaHeight);
+            formData.append('brama_dwuskr_ilosc', String(state.dwuskrzydlowaCount));
+          } else if(state.gateType==='segmentowa'){
+            formData.append('brama_segment_szer', state.segmentWidth);
+            formData.append('brama_segment_wys', state.segmentHeight);
+            formData.append('brama_segment_ilosc', String(state.segmentCount));
+          }
+
+          formData.append('kolor_bramy', state.kolorBrama);
+          formData.append('okna', String(state.okna));
+          formData.append('drzwi', String(state.drzwi));
+          formData.append('filc', state.filc ? '1' : '0');
+          formData.append('orynnowanie', state.orynnowanie ? '1' : '0');
+          formData.append('profil', state.profil ? '1' : '0');
+          formData.append('wneka', state.wneka ? '1' : '0');
+          formData.append('dzialowa', state.dzialowa ? '1' : '0');
+
+          formData.append('wiata_boczna', state.wiata ? '1' : '0');
+          formData.append('wiata_boczna_szer', state.wiataWidth);
+          formData.append('wiata_boczna_dlug', state.wiataLength);
+          formData.append('wiata_boczna_lamel_bok', state.lamelBok ? '1' : '0');
+          formData.append('wiata_boczna_lamel_przod', state.lamelPrzod ? '1' : '0');
+          formData.append('wiata_boczna_lamel_tyl', state.lamelTyl ? '1' : '0');
+
+          formData.append('wiata_tylna', state.tylnaWiata ? '1' : '0');
+          formData.append('wiata_tylna_szer', state.tylnaWiataWidth);
+          formData.append('wiata_tylna_gleb', state.tylnaWiataDepth);
+          formData.append('wiata_tylna_lamel_tyl', state.lamelTylTylny ? '1' : '0');
+          formData.append('wiata_tylna_lamel_prawy', state.lamelPrawyTylny ? '1' : '0');
+          formData.append('wiata_tylna_lamel_lewy', state.lamelLewyTylny ? '1' : '0');
+
+          if(msgEl) msgEl.textContent='Wysyłam…';
+
+          try{
+            const r=await fetch('/send_garage_offer.php',{method:'POST', body:formData});
+            let res;
+            try{ res=await r.json(); }
+            catch(e){
+              const txt=await r.text().catch(()=> '');
+              if(msgEl) msgEl.innerHTML = `<span class="error">Błąd serwera.</span> ${txt? 'Szczegóły: '+txt.substring(0,200):''}`;
+              return;
+            }
+
+            if (res && res.ok) {
+              (window.top || window).location.replace('https://www.solidnegarazeblaszane.pl/potwierdzenie/');
+              return;
+            } else {
+              if(msgEl) msgEl.innerHTML = `<span class="error">Błąd:</span> ${res.error||'spróbuj ponownie później.'}`;
+            }
+          }catch(err){
+            if(msgEl) msgEl.innerHTML = `<span class="error">Błąd sieci.</span> Spróbuj ponownie.`;
+          }
+        });
+      }
+    }
+
+    /* ====== PODSUMOWANIE DO MAILA ====== */
+    function makeSummary(s,cena){
+      const bool=v=>v?'TAK':'NIE';
+      const roofDesc = s.roofSlope==='dwuspadowy_pt' ? 'Dwuspadowy przód–tył' : (s.roofSlope==='dwuspadowy' ? 'Dwuspadowy' : `Jednospadowy — spad w ${s.roofSlope}`);
+      let gateMain='brak', gateDetails='—';
+      if(s.gateType==='uchylna'){gateMain='Uchylna'; gateDetails=`Ilość: ${s.uchylnaCount} szt., szerokość: ${s.uchylnaWidth} m, wysokość: ${s.uchylnaHeight} m, automat: ${(+s.uchylnaAutomat||0)>0? (s.uchylnaAutomat+' szt.') : 'brak'}`;}
+      else if(s.gateType==='dwuskrzydlowa'){gateMain='Dwuskrzydłowa'; gateDetails=`Ilość: ${s.dwuskrzydlowaCount} szt., szerokość: ${s.dwuskrzydlowaWidth} m, wysokość: ${s.dwuskrzydlowaHeight} m`;}
+      else if(s.gateType==='segmentowa'){gateMain='Segmentowa'; gateDetails=`Ilość: ${s.segmentCount} szt., szerokość: ${s.segmentWidth} m, wysokość: ${s.segmentHeight} m, automat: TAK (w cenie)`;}
+
+      const wiataBoczna = s.wiata && parseFloat(s.wiataWidth)>0 && parseFloat(s.wiataLength)>0
+        ? `${s.wiataWidth} m × ${s.wiataLength} m, lamele boczne: ${bool(s.lamelBok)}, przód: ${bool(s.lamelPrzod)}, tył: ${bool(s.lamelTyl)}`
+        : 'nie';
+
+      const wiataTylna = s.tylnaWiata && parseFloat(s.tylnaWiataWidth)>0 && parseFloat(s.tylnaWiataDepth)>0
+        ? `${s.tylnaWiataWidth} m × ${s.tylnaWiataDepth} m, lam.: tył ${bool(s.lamelTylTylny)}, prawy ${bool(s.lamelPrawyTylny)}, lewy ${bool(s.lamelLewyTylny)}`
+        : 'nie';
+
+      const pokrycie = s.dachTyp==='trapezowa' ? 'Blacha trapezowa' : 'Blachodachówka';
+      const cenaTxt = (Number(cena)||0).toLocaleString('pl-PL');
+
+      return `
+        <div style="font-family:Arial,Helvetica,sans-serif;color:#111;line-height:1.55">
+          <div style="background:#ffffff;border:1px solid #e8e8e8;border-radius:14px;padding:16px 16px 14px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <div style="font-size:14px">
+                <div style="font-weight:800">Podsumowanie konfiguracji</div>
+                <div style="color:#555">Nr wyceny:
+                  <span style="font-weight:900;color:#DAA520">${s.wycenaId||Math.floor(Math.random()*1000000)}</span>
                 </div>
+              </div>
+              <div style="background:#DAA520;color:#111;font-weight:900;padding:10px 14px;border-radius:12px;font-size:16px">
+                CENA: ${cenaTxt} zł (brutto)
+              </div>
             </div>
-        </div>
-    </header>
 
-    <!-- Main Layout -->
-    <main class="sgb-main container">
+            <div style="height:12px"></div>
 
-        <!-- Left Column: Visualizer & Summary (Sticky on Desktop) -->
-        <aside class="sgb-sidebar">
-            <div class="sgb-preview-card">
-                <div class="visualizer-container" id="visualizer-canvas">
-                    <!-- Visualizer CSS drawing will go here -->
-                    <div class="garage-scene">
-                        <div class="garage-base">
-                            <div class="roof" id="v-roof"></div>
-                            <div class="walls" id="v-walls">
-                                <div class="wall-front"></div>
-                                <div class="wall-side"></div>
-                            </div>
-                            <div class="gate" id="v-gate"></div>
-                        </div>
-                    </div>
-                    <div class="visualizer-loading">Ładowanie podglądu...</div>
-                </div>
-
-                <div class="sgb-price-tag">
-                    <small>Szacunkowa cena:</small>
-                    <div class="price" id="total-price">0 zł</div>
-                </div>
-
-                <div class="sgb-summary-list">
-                    <h3>Twoja konfiguracja:</h3>
-                    <ul id="summary-list">
-                        <li>Wybierz typ garażu aby rozpocząć.</li>
-                    </ul>
-                </div>
-            </div>
-        </aside>
-
-        <!-- Right Column: Config Steps -->
-        <section class="sgb-content">
-            <!-- Type Selector (Always Visible initially) -->
-            <div class="sgb-type-selector" id="type-selector">
-                <h2>Wybierz rodzaj garażu:</h2>
-                <div class="type-cards">
-                    <label class="type-card selected" data-type="metal">
-                        <input type="radio" name="garageType" value="metal" checked>
-                        <div class="img-wrap"><img src="https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Antracyt-drewnopodobny.png" alt="Blaszany"></div>
-                        <div class="meta">
-                            <strong>Garaż Blaszany</strong>
-                            <span>Ekonomiczne rozwiązanie</span>
-                        </div>
-                    </label>
-                    <label class="type-card" data-type="panel">
-                        <input type="radio" name="garageType" value="panel">
-                        <div class="img-wrap"><img src="https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/11/PUR-SU-1-www-980x653-1.jpg" alt="Płyta"></div>
-                        <div class="meta">
-                            <strong>Garaż z Płyty</strong>
-                            <span>Ocieplany, premium</span>
-                        </div>
-                    </label>
-                </div>
+            <div style="background:#f7f7f7;border:1px solid #ededed;border-radius:12px;padding:12px">
+              <table style="width:100%;border-collapse:separate;border-spacing:0 8px;font-size:14px">
+                <tr><td style="width:38%;color:#555;font-weight:700">Garaż</td><td style="font-weight:900">${s.width} m × ${s.length} m</td></tr>
+                <tr><td style="color:#555;font-weight:700">Dach</td><td><b>${roofDesc}</b> • ${pokrycie}</td></tr>
+                <tr><td style="color:#555;font-weight:700">Kolor dachu</td><td>${s.kolorDach}</td></tr>
+                <tr><td style="color:#555;font-weight:700">Ściany</td><td>${s.kolorScian} <span style="color:#777">(${s.ulozenieBlachy})</span></td></tr>
+                <tr><td style="color:#555;font-weight:700">Brama</td><td><b>${gateMain}</b></td></tr>
+                <tr><td style="color:#555;font-weight:700">Szczegóły bramy</td><td>${gateDetails}</td></tr>
+                <tr><td style="color:#555;font-weight:700">Kolor bramy</td><td>${s.gateType==='none'?'—':s.kolorBrama}</td></tr>
+              </table>
             </div>
 
-            <!-- Progress Bar -->
-            <div class="sgb-progress">
-                <div class="bar-track"><div class="bar-fill" id="progress-fill" style="width: 20%"></div></div>
-                <div class="steps-labels" id="steps-nav">
-                    <!-- JS will populate -->
+            <div style="height:10px"></div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <div style="flex:1 1 260px;background:#ffffff;border:1px solid #ededed;border-radius:12px;padding:12px">
+                <div style="font-weight:900;margin-bottom:6px">Dodatki</div>
+                <div style="font-size:14px;color:#333">
+                  Okna: <b>${s.okna}</b> szt.<br/>
+                  Drzwi: <b>${s.drzwi}</b> szt.<br/>
+                  Filc: <b>${bool(s.filc)}</b><br/>
+                  Orynnowanie: <b>${bool(s.orynnowanie)}</b><br/>
+                  Profil 40×60: <b>${bool(s.profil)}</b><br/>
+                  Wnęka: <b>${bool(s.wneka)}</b><br/>
+                  Ściana działowa: <b>${bool(s.dzialowa)}</b>
                 </div>
+              </div>
+
+              <div style="flex:1 1 260px;background:#ffffff;border:1px solid #ededed;border-radius:12px;padding:12px">
+                <div style="font-weight:900;margin-bottom:6px">Wiaty</div>
+                <div style="font-size:14px;color:#333">
+                  Wiata boczna: <b>${wiataBoczna}</b><br/>
+                  Wiata tylna: <b>${wiataTylna}</b>
+                </div>
+              </div>
             </div>
 
-            <!-- Wizard Steps Container -->
-            <form id="config-form" onsubmit="return false;">
+            <div style="height:10px"></div>
+            <div style="font-size:13px;color:#555">
+              W cenie: transport, montaż, kotwiczenie, 24 m-ce gwarancji.
+            </div>
+          </div>
+        </div>`;
+    }
 
-                <!-- Step 1: Dimensions -->
-                <div class="step-panel active" data-step="1">
-                    <h3>Wymiary</h3>
-                    <div class="form-grid">
-                        <div class="field-group">
-                            <label>Szerokość (m)</label>
-                            <select name="width" id="inp-width"></select>
-                        </div>
-                        <div class="field-group">
-                            <label>Długość (m)</label>
-                            <select name="length" id="inp-length"></select>
-                        </div>
-                        <div class="field-group panel-only" style="display:none">
-                            <label>Grubość płyty <span class="tooltip-icon" data-tooltip="Grubsza płyta = lepsza izolacja termiczna.">?</span></label>
-                            <select name="panelThickness" id="inp-thickness">
-                                <option value="40mm">40mm (PIR)</option>
-                                <option value="60mm">60mm (PIR)</option>
-                                <option value="80mm">80mm (PIR)</option>
-                                <option value="100mm">100mm (PIR)</option>
-                            </select>
-                        </div>
-                        <div class="field-group panel-only" style="display:none">
-                             <label>Profil płyty</label>
-                             <select name="panelProfile" id="inp-profile">
-                                 <option value="mikrofala">Mikrofala</option>
-                                 <option value="linia">Linia</option>
-                             </select>
-                        </div>
-                    </div>
-                </div>
+    /* ====== Nawigacja dolna ====== */
+    function nextStep(){
+      const flow=buildFlow();
+      state.step=Math.min(flow.length-1, state.step+1);
+      renderStep(); scrollCalcTop();
+    }
+    function prevStep(){
+      state.step=Math.max(0,state.step-1);
+      renderStep(); scrollCalcTop();
+    }
+    function updateButtons(){
+      const flow=buildFlow();
+      const prevBtn=qs('#prevBtn'); const nextBtn=qs('#nextBtn');
+      const isFirst = state.step===0;
+      const isLast  = state.step>=flow.length-1;
 
-                <!-- Step 2: Roof -->
-                <div class="step-panel" data-step="2">
-                    <h3>Dach</h3>
-                    <div class="field-group">
-                        <label>Rodzaj dachu</label>
-                        <div class="option-grid" id="opt-roof-type"></div>
-                    </div>
-                    <div class="field-group">
-                        <label>Pokrycie</label>
-                        <div class="option-grid" id="opt-roof-cover"></div>
-                    </div>
-                    <div class="field-group">
-                        <label>Kolor dachu</label>
-                        <div class="color-grid" id="opt-roof-color"></div>
-                    </div>
-                </div>
+      prevBtn.disabled = isFirst;
+      prevBtn.onclick = prevStep;
 
-                <!-- Step 3: Walls & Gates -->
-                <div class="step-panel" data-step="3">
-                    <h3>Ściany i Bramy</h3>
+      if(isLast){
+        nextBtn.textContent='Sprawdź cenę';
+        nextBtn.onclick=()=>{ const f=qs('#sendOfferForm'); if(f) f.requestSubmit(); };
+      }else{
+        nextBtn.textContent='Dalej';
+        nextBtn.onclick=nextStep;
+      }
+    }
 
-                    <div class="field-group metal-only">
-                        <label>Ułożenie blachy</label>
-                        <div class="option-grid" id="opt-wall-orient"></div>
-                    </div>
+    /* ====== Delegacja zdarzeń ====== */
+    root.addEventListener('click', (e)=>{
+      if(e.target.closest('#localNext')){
+        const flow=buildFlow();
+        const isLast=state.step>=flow.length-1;
+        if(isLast){
+          const f=qs('#sendOfferForm'); if(f) f.requestSubmit();
+        }else nextStep();
+      }
+      if(e.target.closest('#localPrev')) prevStep();
 
-                    <div class="field-group">
-                        <label>Kolor ścian</label>
-                        <div class="color-grid" id="opt-wall-color"></div>
-                    </div>
+      const go = e.target.closest('[data-action="goStep"]');
+      if(go){
+        const idx = parseInt(go.dataset.step,10);
+        if(Number.isFinite(idx) && idx<=state.step){
+          state.step=idx;
+          renderStep(); scrollCalcTop();
+        }
+      }
 
-                    <hr>
+      const choice = e.target.closest('.choice');
+      if(choice && choice.dataset.bind){
+        state[choice.dataset.bind]=choice.dataset.name;
+        renderStep();
+        return;
+      }
 
-                    <div class="field-group">
-                        <label>Rodzaj bramy</label>
-                        <div class="option-grid" id="opt-gate-type"></div>
-                    </div>
+      const w = e.target.closest('[data-action="setWiata"]');
+      if(w){
+        state.wiata = w.dataset.value==='true';
+        nextStep();
+        return;
+      }
+      const tw = e.target.closest('[data-action="setTylnaWiata"]');
+      if(tw){
+        state.tylnaWiata = tw.dataset.value==='true';
+        nextStep();
+        return;
+      }
+    });
 
-                    <div id="gate-params-area">
-                        <!-- Dynamic gate params -->
-                    </div>
+    root.addEventListener('input', (e)=>{
+      const el=e.target;
+      if(!(el instanceof HTMLElement)) return;
+      if(el.id && (el.matches('select') || el.matches('input'))){
+        if(el.type==='checkbox') state[el.id]=el.checked;
+        else state[el.id]=el.value;
 
-                    <div class="field-group">
-                        <label>Kolor bramy</label>
-                        <div class="color-grid" id="opt-gate-color"></div>
-                    </div>
-                </div>
+        if(el.id==='gateType') renderStep();
+        saveState();
+      }
+    }, true);
 
-                <!-- Step 4: Extras -->
-                <div class="step-panel" data-step="4">
-                    <h3>Dodatki i Wiata</h3>
-                    <div class="extras-grid">
-                        <label class="check-card">
-                            <input type="checkbox" name="extra_window">
-                            <span>Okno (+400/550 zł)</span>
-                        </label>
-                        <label class="check-card">
-                            <input type="checkbox" name="extra_door">
-                            <span>Drzwi (+500/2300 zł)</span>
-                        </label>
-                        <label class="check-card">
-                            <input type="checkbox" name="extra_gutter">
-                            <span>Rynny</span>
-                        </label>
-                         <label class="check-card">
-                            <input type="checkbox" name="extra_wneka">
-                            <span>Wnęka <span class="tooltip-icon" data-tooltip="Cofnięcie ściany tworzące zadaszone wejście.">?</span></span>
-                        </label>
-                         <label class="check-card metal-only">
-                            <input type="checkbox" name="extra_filc">
-                            <span>Filc <span class="tooltip-icon" data-tooltip="Zapobiega skraplaniu się wody pod dachem.">?</span></span>
-                        </label>
-                         <label class="check-card metal-only">
-                            <input type="checkbox" name="extra_profil">
-                            <span>Profil zamknięty <span class="tooltip-icon" data-tooltip="Wzmocniona konstrukcja (zamiast kątowników).">?</span></span>
-                        </label>
-                    </div>
+    root.addEventListener('change', (e)=>{
+      const el=e.target;
+      if(!(el instanceof HTMLElement)) return;
+      if(el.id && (el.matches('select') || el.matches('input'))){
+        if(el.type==='checkbox') state[el.id]=el.checked;
+        else state[el.id]=el.value;
 
-                    <hr>
+        saveState();
 
-                    <div class="field-group">
-                        <label class="check-card full-width">
-                            <input type="checkbox" name="wiata_active" id="inp-wiata-active">
-                            <strong>Dodaj wiatę</strong>
-                        </label>
-                    </div>
+        const flow=buildFlow();
+        if(flow[state.step]?.id==='gate') renderGateParams();
+      }
+    }, true);
 
-                    <div id="wiata-params" style="display:none">
-                        <div class="form-grid">
-                             <div class="field-group">
-                                <label>Szerokość wiaty</label>
-                                <select id="inp-wiata-width"></select>
-                            </div>
-                            <div class="field-group">
-                                <label>Długość wiaty</label>
-                                <select id="inp-wiata-length"></select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Step 5: Contact -->
-                <div class="step-panel" data-step="5">
-                    <h3>Podsumowanie i Kontakt</h3>
-                    <p>Aby otrzymać oficjalną wycenę na e-mail, wypełnij formularz:</p>
-
-                    <div class="form-grid">
-                        <div class="field-group">
-                            <label>Imię</label>
-                            <input type="text" name="clientName" required placeholder="Jan Kowalski">
-                        </div>
-                        <div class="field-group">
-                            <label>Telefon</label>
-                            <input type="tel" name="clientPhone" required placeholder="500 600 700">
-                        </div>
-                        <div class="field-group full">
-                            <label>E-mail</label>
-                            <input type="email" name="clientEmail" required placeholder="jan@example.com">
-                        </div>
-                        <div class="field-group full">
-                            <label>Wiadomość (opcjonalnie)</label>
-                            <textarea name="clientMsg" rows="3"></textarea>
-                        </div>
-                    </div>
-                    <button type="submit" class="btn-primary large">Wyślij zapytanie</button>
-                </div>
-
-                <!-- Navigation -->
-                <div class="sgb-nav">
-                    <button type="button" class="btn-ghost" id="btn-prev" disabled>Wstecz</button>
-                    <button type="button" class="btn-primary" id="btn-next">Dalej</button>
-                </div>
-            </form>
-        </section>
-    </main>
+    // Start
+    renderStep();
+  </script>
 </div>
 
-<script type="module" src="js/index.js"></script>
 </body>
 </html>

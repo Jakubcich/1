@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konfigurator Garaży | Solidne Garaże Blaszane</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="sgb-configurator">
+    <!-- Header -->
+    <header class="sgb-header">
+        <div class="container">
+            <div class="sgb-brand">
+                <h1>Konfigurator Garaży</h1>
+                <p>Wyceń swój garaż w 5 prostych krokach</p>
+            </div>
+            <div class="sgb-contact">
+                <span class="icon">📞</span>
+                <div>
+                    <small>Masz pytania?</small>
+                    <strong>(+48) 883 556 143</strong>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="sgb-main container">
+
+        <!-- Left Column: Visualizer & Summary (Sticky on Desktop) -->
+        <aside class="sgb-sidebar">
+            <div class="sgb-preview-card">
+                <div class="visualizer-container" id="visualizer-canvas">
+                    <!-- Visualizer CSS drawing will go here -->
+                    <div class="garage-scene">
+                        <div class="garage-base">
+                            <div class="roof" id="v-roof"></div>
+                            <div class="walls" id="v-walls">
+                                <div class="wall-front"></div>
+                                <div class="wall-side"></div>
+                            </div>
+                            <div class="gate" id="v-gate"></div>
+                        </div>
+                    </div>
+                    <div class="visualizer-loading">Ładowanie podglądu...</div>
+                </div>
+
+                <div class="sgb-price-tag">
+                    <small>Szacunkowa cena:</small>
+                    <div class="price" id="total-price">0 zł</div>
+                </div>
+
+                <div class="sgb-summary-list">
+                    <h3>Twoja konfiguracja:</h3>
+                    <ul id="summary-list">
+                        <li>Wybierz typ garażu aby rozpocząć.</li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right Column: Config Steps -->
+        <section class="sgb-content">
+            <!-- Type Selector (Always Visible initially) -->
+            <div class="sgb-type-selector" id="type-selector">
+                <h2>Wybierz rodzaj garażu:</h2>
+                <div class="type-cards">
+                    <label class="type-card selected" data-type="metal">
+                        <input type="radio" name="garageType" value="metal" checked>
+                        <div class="img-wrap"><img src="https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/05/Antracyt-drewnopodobny.png" alt="Blaszany"></div>
+                        <div class="meta">
+                            <strong>Garaż Blaszany</strong>
+                            <span>Ekonomiczne rozwiązanie</span>
+                        </div>
+                    </label>
+                    <label class="type-card" data-type="panel">
+                        <input type="radio" name="garageType" value="panel">
+                        <div class="img-wrap"><img src="https://www.solidnegarazeblaszane.pl/wp-content/uploads/2025/11/PUR-SU-1-www-980x653-1.jpg" alt="Płyta"></div>
+                        <div class="meta">
+                            <strong>Garaż z Płyty</strong>
+                            <span>Ocieplany, premium</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="sgb-progress">
+                <div class="bar-track"><div class="bar-fill" id="progress-fill" style="width: 20%"></div></div>
+                <div class="steps-labels" id="steps-nav">
+                    <!-- JS will populate -->
+                </div>
+            </div>
+
+            <!-- Wizard Steps Container -->
+            <form id="config-form" onsubmit="return false;">
+
+                <!-- Step 1: Dimensions -->
+                <div class="step-panel active" data-step="1">
+                    <h3>Wymiary</h3>
+                    <div class="form-grid">
+                        <div class="field-group">
+                            <label>Szerokość (m)</label>
+                            <select name="width" id="inp-width"></select>
+                        </div>
+                        <div class="field-group">
+                            <label>Długość (m)</label>
+                            <select name="length" id="inp-length"></select>
+                        </div>
+                        <div class="field-group panel-only" style="display:none">
+                            <label>Grubość płyty <span class="tooltip-icon" data-tooltip="Grubsza płyta = lepsza izolacja termiczna.">?</span></label>
+                            <select name="panelThickness" id="inp-thickness">
+                                <option value="40mm">40mm (PIR)</option>
+                                <option value="60mm">60mm (PIR)</option>
+                                <option value="80mm">80mm (PIR)</option>
+                                <option value="100mm">100mm (PIR)</option>
+                            </select>
+                        </div>
+                        <div class="field-group panel-only" style="display:none">
+                             <label>Profil płyty</label>
+                             <select name="panelProfile" id="inp-profile">
+                                 <option value="mikrofala">Mikrofala</option>
+                                 <option value="linia">Linia</option>
+                             </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Roof -->
+                <div class="step-panel" data-step="2">
+                    <h3>Dach</h3>
+                    <div class="field-group">
+                        <label>Rodzaj dachu</label>
+                        <div class="option-grid" id="opt-roof-type"></div>
+                    </div>
+                    <div class="field-group">
+                        <label>Pokrycie</label>
+                        <div class="option-grid" id="opt-roof-cover"></div>
+                    </div>
+                    <div class="field-group">
+                        <label>Kolor dachu</label>
+                        <div class="color-grid" id="opt-roof-color"></div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Walls & Gates -->
+                <div class="step-panel" data-step="3">
+                    <h3>Ściany i Bramy</h3>
+
+                    <div class="field-group metal-only">
+                        <label>Ułożenie blachy</label>
+                        <div class="option-grid" id="opt-wall-orient"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <label>Kolor ścian</label>
+                        <div class="color-grid" id="opt-wall-color"></div>
+                    </div>
+
+                    <hr>
+
+                    <div class="field-group">
+                        <label>Rodzaj bramy</label>
+                        <div class="option-grid" id="opt-gate-type"></div>
+                    </div>
+
+                    <div id="gate-params-area">
+                        <!-- Dynamic gate params -->
+                    </div>
+
+                    <div class="field-group">
+                        <label>Kolor bramy</label>
+                        <div class="color-grid" id="opt-gate-color"></div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Extras -->
+                <div class="step-panel" data-step="4">
+                    <h3>Dodatki i Wiata</h3>
+                    <div class="extras-grid">
+                        <label class="check-card">
+                            <input type="checkbox" name="extra_window">
+                            <span>Okno (+400/550 zł)</span>
+                        </label>
+                        <label class="check-card">
+                            <input type="checkbox" name="extra_door">
+                            <span>Drzwi (+500/2300 zł)</span>
+                        </label>
+                        <label class="check-card">
+                            <input type="checkbox" name="extra_gutter">
+                            <span>Rynny</span>
+                        </label>
+                         <label class="check-card">
+                            <input type="checkbox" name="extra_wneka">
+                            <span>Wnęka <span class="tooltip-icon" data-tooltip="Cofnięcie ściany tworzące zadaszone wejście.">?</span></span>
+                        </label>
+                         <label class="check-card metal-only">
+                            <input type="checkbox" name="extra_filc">
+                            <span>Filc <span class="tooltip-icon" data-tooltip="Zapobiega skraplaniu się wody pod dachem.">?</span></span>
+                        </label>
+                         <label class="check-card metal-only">
+                            <input type="checkbox" name="extra_profil">
+                            <span>Profil zamknięty <span class="tooltip-icon" data-tooltip="Wzmocniona konstrukcja (zamiast kątowników).">?</span></span>
+                        </label>
+                    </div>
+
+                    <hr>
+
+                    <div class="field-group">
+                        <label class="check-card full-width">
+                            <input type="checkbox" name="wiata_active" id="inp-wiata-active">
+                            <strong>Dodaj wiatę</strong>
+                        </label>
+                    </div>
+
+                    <div id="wiata-params" style="display:none">
+                        <div class="form-grid">
+                             <div class="field-group">
+                                <label>Szerokość wiaty</label>
+                                <select id="inp-wiata-width"></select>
+                            </div>
+                            <div class="field-group">
+                                <label>Długość wiaty</label>
+                                <select id="inp-wiata-length"></select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 5: Contact -->
+                <div class="step-panel" data-step="5">
+                    <h3>Podsumowanie i Kontakt</h3>
+                    <p>Aby otrzymać oficjalną wycenę na e-mail, wypełnij formularz:</p>
+
+                    <div class="form-grid">
+                        <div class="field-group">
+                            <label>Imię</label>
+                            <input type="text" name="clientName" required placeholder="Jan Kowalski">
+                        </div>
+                        <div class="field-group">
+                            <label>Telefon</label>
+                            <input type="tel" name="clientPhone" required placeholder="500 600 700">
+                        </div>
+                        <div class="field-group full">
+                            <label>E-mail</label>
+                            <input type="email" name="clientEmail" required placeholder="jan@example.com">
+                        </div>
+                        <div class="field-group full">
+                            <label>Wiadomość (opcjonalnie)</label>
+                            <textarea name="clientMsg" rows="3"></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary large">Wyślij zapytanie</button>
+                </div>
+
+                <!-- Navigation -->
+                <div class="sgb-nav">
+                    <button type="button" class="btn-ghost" id="btn-prev" disabled>Wstecz</button>
+                    <button type="button" class="btn-primary" id="btn-next">Dalej</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+
+<script type="module" src="js/index.js"></script>
+</body>
+</html>
